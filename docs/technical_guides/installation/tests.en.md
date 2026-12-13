@@ -35,6 +35,15 @@ After installation, check at least:
 8. sending a password recovery mail;
 9. accessing `/console/internal/users` if internal APIs are exposed to the right scope.
 
+For batch lookups, send a JSON array with `Content-Type: application/json` to the internal APIs:
+
+| Endpoint | Example body |
+| --- | --- |
+| `POST /console/internal/users/fetch-by-usernames` | `["testadmin", "testuser"]` |
+| `POST /console/internal/organizations/fetch-by-shortnames` | `["PSC", "C2C"]` |
+
+Both endpoints return a JSON array in request order and skip unknown and duplicate entries. The organization results have empty member lists.
+
 ## Documentation
 
 To check the documentation:

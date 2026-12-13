@@ -2,36 +2,72 @@ name: Java CI with Maven
 
 on:
   push:
-    branches: [ "main" ]
+    branches: [main, '[0-9]+.[0-9]+.x']
+    tags: ['**']
   pull_request:
-    branches: [ "main" ]
+    branches: [main, '[0-9]+.[0-9]+.x']
+
+permissions:
+  contents: read
 
 jobs:
   build:
-
     runs-on: ubuntu-latest
-
     steps:
-    - uses: actions/checkout@v4
-    - name: Set up JDK 21
-      uses: actions/setup-java@v4
-      with:
-        java-version: '21'
-        distribution: 'temurin'
-        cache: maven
-        server-id: geOrchestra-artifactory
-        server-username: ARTIFACTORY_USERNAME_REF
-        server-password: ARTIFACTORY_TOKEN_REF
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: temurin
+          cache: maven
+      - name: Build and verify with Maven
+        run: ./mvnw -B verify
+      - name: Install Debian packaging tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends fakeroot
+      - name: Build Debian package
+        run: ./mvnw -B package deb:package -PdebianPackage -DskipTests
 
-    - name: Build with Maven
-      run: mvn -B verify --file pom.xml
+  docs:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: pip
+          cache-dependency-path: mkdocs_requirements.txt
+      - name: Install documentation dependencies
+        run: python -m pip install -r mkdocs_requirements.txt
+      - name: Build documentation
+        run: python -m mkdocs build --strict
 
-    - name: Build Debian package
-      run: mvn -B package deb:package -PdebianPackage --file pom.xml -DskipTests
-
-    - name: Publish jar in Artifactory
-      if: github.repository == 'georchestra/georchestra-console' && github.actor != 'dependabot[bot]' && github.event_name != 'pull_request'
-      run: mvn -B deploy --file pom.xml -DskipTests
-      env:
-        ARTIFACTORY_TOKEN_REF: ${{ secrets.ARTIFACTORY_TOKEN }}
-        ARTIFACTORY_USERNAME_REF: ${{ secrets.ARTIFACTORY_USERNAME }}
+  publish:
+    needs: [build, docs]
+    if: github.repository == 'georchestra/console' && github.event_name == 'push' && github.actor != 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: temurin
+          cache: maven
+          server-id: geOrchestra-artifactory
+          server-username: ARTIFACTORY_USERNAME_REF
+          server-password: ARTIFACTORY_TOKEN_REF
+      - name: Publish Console to Artifactory
+        run: ./mvnw -B deploy -DskipTests
+        env:
+          ARTIFACTORY_USERNAME_REF: ${{ secrets.ARTIFACTORY_USERNAME }}
+          ARTIFACTORY_TOKEN_REF: ${{ secrets.ARTIFACTORY_TOKEN }}

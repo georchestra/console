@@ -19,6 +19,7 @@
 package org.georchestra.console.ws.security.api;
 
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.stream.Collectors;
 
@@ -103,6 +104,18 @@ public class SecurityApiController {
         return toEntityOrNotFound(users.findByUsername(name));
     }
 
+    @Operation(summary = "Fetch users by username",
+            description = "Accepts a JSON array of usernames. Returns found users in request order, ignoring unknown and duplicate usernames.")
+    @PostMapping(value = "/users/fetch-by-usernames", consumes = MediaType.APPLICATION_JSON_VALUE)
+    public List<GeorchestraUser> findUsersByUsernames(@RequestBody(required = false) List<String> usernames) {
+        return Optional.ofNullable(usernames).orElse(List.of()).stream()
+                .filter(Objects::nonNull)
+                .distinct()
+                .map(users::findByUsername)
+                .flatMap(Optional::stream)
+                .toList();
+    }
+
     /**
      * Return a list of available users as a json array
      * <p>
@@ -136,6 +149,19 @@ public class SecurityApiController {
     @GetMapping(value = "/organizations/shortname/{name}")
     public ResponseEntity<Organization> findOrganizationByShortName(@PathVariable String name) {
         return toEntityOrNotFound(this.orgs.findByShortName(name));
+    }
+
+    @Operation(summary = "Fetch organizations by short name",
+            description = "Accepts a JSON array of short names. Returns found organizations in request order, with empty member lists. Unknown and duplicate short names are ignored.")
+    @PostMapping(value = "/organizations/fetch-by-shortnames", consumes = MediaType.APPLICATION_JSON_VALUE)
+    public List<Organization> findOrganizationsByShortNames(@RequestBody(required = false) List<String> shortNames) {
+        return Optional.ofNullable(shortNames).orElse(List.of()).stream()
+                .filter(Objects::nonNull)
+                .distinct()
+                .map(orgs::findByShortName)
+                .flatMap(Optional::stream)
+                .map(org -> org.withMembers(List.of()))
+                .toList();
     }
 
     @Operation(summary = "Get an organization logo")

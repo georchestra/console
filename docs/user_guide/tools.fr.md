@@ -76,6 +76,8 @@ Une délégation associe un utilisateur administrateur à :
 
 Cette délégation limite ce qu'un administrateur d'organisation peut voir et modifier dans le manager.
 
+Vous pouvez sélectionner une organisation et laisser la liste des rôles vide. L’administrateur délégué peut alors gérer les comptes de cette organisation dans la limite de ses droits, notamment valider ou refuser les demandes de compte en attente. L’attribution et le retrait manuels d’un rôle nécessitent que ce rôle figure dans la délégation.
+
 ## Logs
 
 L'onglet `Logs` affiche les actions d'administration.
@@ -88,6 +90,10 @@ Les filtres disponibles permettent de retrouver une action par :
 - période.
 
 Les logs permettent de tracer les changements effectués dans le manager. Ils sont importants pour comprendre qui a créé, modifié, validé ou supprimé un compte, une organisation ou un rôle.
+
+Pour les attributions et les retraits de rôles, le libellé de l’action affiche aussi le nom du rôle lorsqu’il est disponible dans l’entrée du journal.
+
+Les administrateurs délégués peuvent consulter les journaux des utilisateurs des organisations qui leur sont déléguées. Pour ces utilisateurs, ils voient leurs propres actions et les changements effectués par d’autres administrateurs sur les rôles compris dans leur délégation. Les administrateurs de la plateforme peuvent consulter toutes les entrées.
 
 ## Messages et mails
 

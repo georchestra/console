@@ -22,6 +22,8 @@ package org.georchestra.console.model;
 import java.text.DateFormat;
 import java.text.SimpleDateFormat;
 import java.util.Date;
+import java.util.EnumSet;
+import java.util.Set;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -32,14 +34,19 @@ import jakarta.persistence.SequenceGenerator;
 import jakarta.persistence.Table;
 
 import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
+import org.json.JSONException;
+import org.json.JSONObject;
 
 import com.fasterxml.jackson.annotation.JsonGetter;
 import com.fasterxml.jackson.annotation.JsonIgnore;
-import org.hibernate.type.SqlTypes;
 
 @Entity
 @Table(schema = "console", name = "admin_log")
 public class AdminLogEntry {
+
+    private static final Set<AdminLogType> ROLE_CHANGE_TYPES = EnumSet.of(AdminLogType.CUSTOM_ROLE_ADDED,
+            AdminLogType.CUSTOM_ROLE_REMOVED, AdminLogType.SYSTEM_ROLE_ADDED, AdminLogType.SYSTEM_ROLE_REMOVED);
 
     @Id
     @SequenceGenerator(name = "admin_log_seq", schema = "console", sequenceName = "admin_log_seq", initialValue = 1, allocationSize = 1)
@@ -88,6 +95,19 @@ public class AdminLogEntry {
 
     public String getChanged() {
         return changed;
+    }
+
+    @JsonIgnore
+    public String getRoleName() {
+        if (!ROLE_CHANGE_TYPES.contains(type) || changed == null) {
+            return null;
+        }
+        try {
+            String role = new JSONObject(changed).optString("field", null);
+            return role == null || role.isBlank() ? null : role;
+        } catch (JSONException e) {
+            return null;
+        }
     }
 
     public void setChanged(String changed) {

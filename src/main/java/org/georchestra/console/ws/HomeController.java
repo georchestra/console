@@ -39,11 +39,11 @@ import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import org.georchestra.commons.security.SecurityHeaders;
 import org.georchestra.console.bs.ExpiredTokenManagement;
-import org.georchestra.console.dao.AdminLogDao;
 import org.georchestra.console.dao.AdvancedDelegationDao;
 import org.georchestra.console.dao.DelegationDao;
 import org.georchestra.console.model.AdminLogEntry;
 import org.georchestra.console.model.DelegationEntry;
+import org.georchestra.console.ws.backoffice.log.AdminLogService;
 import org.georchestra.ds.DataServiceException;
 import org.georchestra.ds.orgs.Org;
 import org.georchestra.ds.orgs.OrgsDao;
@@ -55,8 +55,6 @@ import org.georchestra.ds.users.ProtectedUserFilter;
 import org.georchestra.ds.users.UserRule;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.data.domain.PageRequest;
-import org.springframework.data.domain.Sort;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
@@ -86,7 +84,7 @@ public class HomeController {
     private final RoleDao roleDao;
     private final DelegationDao delegationDao;
     private final AdvancedDelegationDao advancedDelegationDao;
-    private final AdminLogDao logDao;
+    private final AdminLogService logService;
     private final UserRule userRule;
 
     @Value("${publicContextPath:/console}")
@@ -149,11 +147,7 @@ public class HomeController {
                 .map(Account::getUid)
                 .collect(Collectors.toSet());
 
-        List<AdminLogEntry> recentLogs = superuser
-                ? logDao.findAll(PageRequest.of(0, 10, Sort.by(Sort.Direction.DESC, "date"))).getContent()
-                : logDao.myFindByTargets(
-                        advancedDelegationDao.findUsersUnderDelegation(auth.getName()),
-                        PageRequest.of(0, 10, Sort.by(Sort.Direction.DESC, "date")));
+        List<AdminLogEntry> recentLogs = logService.find(auth, 0, 10);
 
         model.addAttribute("userCount", users.stream().filter(user -> !user.isPending()).count());
         model.addAttribute("pendingUserCount", users.stream().filter(Account::isPending).count());

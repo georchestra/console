@@ -33,7 +33,6 @@ import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 
-import org.georchestra.console.dao.AdminLogDao;
 import org.georchestra.console.dao.AdvancedDelegationDao;
 import org.georchestra.console.dao.AttachmentDao;
 import org.georchestra.console.dao.DelegationDao;
@@ -45,6 +44,7 @@ import org.georchestra.console.model.Attachment;
 import org.georchestra.console.model.DelegationEntry;
 import org.georchestra.console.model.EmailEntry;
 import org.georchestra.console.model.EmailTemplate;
+import org.georchestra.console.ws.backoffice.log.AdminLogService;
 import org.georchestra.ds.DataServiceException;
 import org.georchestra.ds.orgs.Org;
 import org.georchestra.ds.orgs.OrgsDao;
@@ -57,8 +57,6 @@ import org.georchestra.ds.users.ProtectedUserFilter;
 import org.georchestra.ds.users.UserRule;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.MessageSource;
-import org.springframework.data.domain.PageRequest;
-import org.springframework.data.domain.Sort;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.GrantedAuthority;
@@ -122,7 +120,7 @@ public class ManagerUsersController {
     private final RoleDao roleDao;
     private final AdvancedDelegationDao advancedDelegationDao;
     private final DelegationDao delegationDao;
-    private final AdminLogDao logDao;
+    private final AdminLogService logService;
     private final EmailDao emailDao;
     private final EmailTemplateDao emailTemplateDao;
     private final AttachmentDao attachmentDao;
@@ -131,14 +129,15 @@ public class ManagerUsersController {
 
     @Autowired
     public ManagerUsersController(AccountDao accountDao, OrgsDao orgDao, RoleDao roleDao,
-            AdvancedDelegationDao advancedDelegationDao, DelegationDao delegationDao, AdminLogDao logDao, EmailDao emailDao,
-            EmailTemplateDao emailTemplateDao, AttachmentDao attachmentDao, UserRule userRule, MessageSource messageSource) {
+            AdvancedDelegationDao advancedDelegationDao, DelegationDao delegationDao, AdminLogService logService,
+            EmailDao emailDao, EmailTemplateDao emailTemplateDao, AttachmentDao attachmentDao, UserRule userRule,
+            MessageSource messageSource) {
         this.accountDao = accountDao;
         this.orgDao = orgDao;
         this.roleDao = roleDao;
         this.advancedDelegationDao = advancedDelegationDao;
         this.delegationDao = delegationDao;
-        this.logDao = logDao;
+        this.logService = logService;
         this.emailDao = emailDao;
         this.emailTemplateDao = emailTemplateDao;
         this.attachmentDao = attachmentDao;
@@ -326,18 +325,12 @@ public class ManagerUsersController {
         boolean superuser = auth != null && auth.getAuthorities().contains(ROLE_SUPERUSER);
         Account account = findManagedAccount(uid, auth, superuser);
 
-        List<AdminLogEntry> logs = superuser
-                ? logDao.findAll(PageRequest.of(0, 200, Sort.by(Sort.Direction.DESC, "date"))).getContent()
-                : logDao.myFindByTargets(
-                        advancedDelegationDao.findUsersUnderDelegation(auth.getName()),
-                        PageRequest.of(0, 200, Sort.by(Sort.Direction.DESC, "date")));
-        List<AdminLogEntry> filteredLogs = logs.stream()
+        List<AdminLogEntry> logs = logService.find(auth, 0, 200).stream()
                 .filter(log -> uid.equals(log.getTarget()))
-                .sorted(Comparator.comparing(AdminLogEntry::getDate, Comparator.nullsLast(Comparator.naturalOrder())).reversed())
-                .collect(Collectors.toList());
+                .toList();
 
         model.addAttribute("managedUser", UserInfoView.from(account));
-        model.addAttribute("logs", filteredLogs);
+        model.addAttribute("logs", logs);
         return "manager/managerUserLogs";
     }
 

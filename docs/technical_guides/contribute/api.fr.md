@@ -26,7 +26,12 @@ Ces endpoints sont utilisés par les formulaires publics, notamment la création
 | `POST` | `/private/users` | Création d'un utilisateur |
 | `PUT` | `/private/users/{uid}` | Modification partielle d'un utilisateur |
 | `DELETE` | `/private/users/{uid}` | Suppression d'un utilisateur |
+| `POST` | `/private/export/users` | Export des utilisateurs sélectionnés au format CSV ou vCard |
 | `POST` | `/account/gdpr/delete` | Suppression du compte courant, si activée |
+
+L’export accepte un tableau JSON d’identifiants d’utilisateurs. Utilisez `Accept: text/csv` pour le CSV ou `Accept: text/vcard` pour le vCard. Le CSV est le format par défaut si aucun format n’est demandé. Si aucun des deux formats n’est acceptable, l’API renvoie le statut HTTP `406`. Les colonnes `Creation date` et `Last login date` contiennent les dates au format `yyyy-MM-dd`. Une date manquante donne une cellule vide.
+
+Les anciennes routes `/private/export/users.csv` et `/private/export/users.vcf` sont dépréciées et restent disponibles pour les clients existants.
 
 Exemple de création ou modification :
 

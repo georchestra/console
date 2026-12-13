@@ -111,13 +111,18 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
+import static org.hamcrest.Matchers.containsString;
 import static org.junit.Assume.assumeTrue;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.io.StringReader;
+import java.time.LocalDate;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
@@ -128,6 +133,7 @@ import java.util.stream.Collectors;
 import org.apache.commons.csv.CSVParser;
 import org.apache.commons.csv.CSVRecord;
 import org.georchestra.console.dao.AdvancedDelegationDao;
+import org.georchestra.console.ws.GlobalExceptionHandler;
 import org.georchestra.console.ws.backoffice.users.CSVAccountExporter.OutlookCSVHeaderField;
 import org.georchestra.ds.LdapDaoProperties;
 import org.georchestra.ds.orgs.Org;
@@ -138,22 +144,28 @@ import org.georchestra.ds.users.AccountImpl;
 import org.junit.Before;
 import org.junit.Test;
 import org.mockito.Mockito;
+import org.springframework.http.MediaType;
 import org.springframework.ldap.core.LdapTemplate;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.ldap.DefaultSpringSecurityContextSource;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 public class UsersExportTest {
 
     private UsersExport us;
+    private MockMvc mockMvc;
 
     private AccountImpl account1, account2;
     private Org org1, org2;
 
     private static final String headers = "First Name,Middle Name,Last Name,Title,Suffix,Initials,Web Page,Gender,Birthday,Anniversary,"
-            + "Location,Language,Internet Free Busy,Notes,E-mail Address,E-mail 2 Address,E-mail 3 Address,Primary Phone,Home Phone,"
+            + "Location,Language,Internet Free Busy,Notes,Creation date,Last login date,"
+            + "E-mail Address,E-mail 2 Address,E-mail 3 Address,Primary Phone,Home Phone,"
             + "Home Phone 2,Mobile Phone,Pager,Home Fax,Home Address,Home Street,Home Street 2,Home Street 3,Home Address PO Box,Home City,"
             + "Home State,Home Postal Code,Home Country,Spouse,Children,Manager's Name,Assistant's Name,Referred By,Company Main Phone,"
             + "Business Phone,Business Phone 2,Business Fax,Assistant's Phone,Company,Job Title,Department,Office Location,Organizational ID Number,"
@@ -170,7 +182,8 @@ public class UsersExportTest {
         account1 = new AccountImpl();
         account1.setUid("pmauduit");
         account1.setOrg("c2c");
-        account1.setCommonName("Pierre");
+        account1.setGivenName("Pierre");
+        account1.setCommonName("Pierre Mauduit");
         account1.setSurname("Mauduit");
         account1.setEmail("abc@example.com");
 
@@ -181,7 +194,8 @@ public class UsersExportTest {
         account2 = new AccountImpl();
         account2.setUid("jdoe");
         account2.setOrg("org2");
-        account2.setCommonName("John");
+        account2.setGivenName("John");
+        account2.setCommonName("John Doe");
         account2.setSurname("Doe");
         account2.setEmail("jdoe@example.com");
 
@@ -204,12 +218,70 @@ public class UsersExportTest {
 
         UserInfoExporterImpl exporter = new UserInfoExporterImpl(accDao, orgDao);
         us = new UsersExport(exporter);
+        mockMvc = MockMvcBuilders.standaloneSetup(us).setControllerAdvice(new GlobalExceptionHandler()).build();
+    }
+
+    @Test
+    public void testExportSelectsCsvByDefault() throws Exception {
+        String csv = us.getUsersAsCsv("[\"pmauduit\"]");
+
+        mockMvc.perform(exportRequest("/private/export/users"))
+                .andExpect(status().isOk())
+                .andExpect(content().contentType("text/csv;charset=UTF-8"))
+                .andExpect(content().string(csv));
+
+        mockMvc.perform(exportRequest("/private/export/users").accept("text/csv"))
+                .andExpect(status().isOk())
+                .andExpect(content().contentType("text/csv;charset=UTF-8"))
+                .andExpect(content().string(csv));
+    }
+
+    @Test
+    public void testExportSelectsVcardWhenPreferred() throws Exception {
+        mockMvc.perform(exportRequest("/private/export/users").accept("text/csv;q=0.5, text/vcard"))
+                .andExpect(status().isOk())
+                .andExpect(content().contentType("text/vcard;charset=UTF-8"))
+                .andExpect(content().string(containsString("BEGIN:VCARD")));
+    }
+
+    @Test
+    public void testLegacyExportRoutesKeepTheirMediaTypes() throws Exception {
+        mockMvc.perform(exportRequest("/private/export/users.csv").accept("text/csv"))
+                .andExpect(status().isOk())
+                .andExpect(content().contentType("text/csv;charset=UTF-8"))
+                .andExpect(content().string(containsString("Pierre,,Mauduit")));
+
+        mockMvc.perform(exportRequest("/private/export/users.vcf").accept("text/x-vcard"))
+                .andExpect(status().isOk())
+                .andExpect(content().contentType("text/x-vcard;charset=UTF-8"))
+                .andExpect(content().string(containsString("BEGIN:VCARD")));
+    }
+
+    @Test
+    public void testExportRejectsUnsupportedMediaType() throws Exception {
+        mockMvc.perform(exportRequest("/private/export/users").accept(MediaType.APPLICATION_JSON))
+                .andExpect(status().isNotAcceptable());
+
+        mockMvc.perform(exportRequest("/private/export/users").accept("text/csv;q=0"))
+                .andExpect(status().isNotAcceptable());
+    }
+
+    @Test
+    public void testExportHonorsSpecificExclusionOverWildcard() throws Exception {
+        mockMvc.perform(exportRequest("/private/export/users").accept("text/*, text/csv;q=0"))
+                .andExpect(status().isOk())
+                .andExpect(content().contentType("text/vcard;charset=UTF-8"))
+                .andExpect(content().string(containsString("BEGIN:VCARD")));
+    }
+
+    private MockHttpServletRequestBuilder exportRequest(String path) {
+        return post(path).contentType(MediaType.APPLICATION_JSON).content("[\"pmauduit\"]");
     }
 
     @Test
     public void testGetUsersAsCsv() throws Exception {
         String s = us.getUsersAsCsv("[\"pmauduit\"]");
-        String expected = "Pierre,,Mauduit,,,,,,,,,,,,abc@example.com,,,,,,,,,,,,,,,,,,,,,,,,,,,,CampToCamp,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,";
+        String expected = "Pierre,,Mauduit,,,,,,,,,,,,,,abc@example.com,,,,,,,,,,,,,,,,,,,,,,,,,,,,CampToCamp,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,";
 
         String[] splitted = s.split("\r\n");
         System.err.println(splitted[1]);
@@ -223,7 +295,7 @@ public class UsersExportTest {
     public void testCsvValueExtract() throws Exception {
         setUpAllMappedFields();
         // mapped fields
-        assertEquals(account1.getCommonName(), FIRST_NAME.apply(account1, org1));
+        assertEquals(account1.getGivenName(), FIRST_NAME.apply(account1, org1));
         assertEquals(account1.getSurname(), LAST_NAME.apply(account1, org1));
         assertEquals(account1.getTitle(), TITLE.apply(account1, org1));
         assertEquals(org1.getDescription(), NOTES.apply(account1, org1));
@@ -319,6 +391,8 @@ public class UsersExportTest {
     @Test
     public void testGetUsersAsCsvAllFields() throws Exception {
         setUpAllMappedFields();
+        account1.setCreationDate(LocalDate.of(2025, 3, 4));
+        account1.setLastLogin(LocalDate.of(2025, 12, 9));
 
         String s = us.getUsersAsCsv("[\"pmauduit\"]");
 
@@ -336,6 +410,8 @@ public class UsersExportTest {
 
         CSVRecord record = records.get(1);
         assertCsvRecord(account1, org1, record);
+        assertEquals("2025-03-04", record.get("Creation date"));
+        assertEquals("2025-12-09", record.get("Last login date"));
     }
 
     private void setUpAllMappedFields() {

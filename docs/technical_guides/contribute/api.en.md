@@ -26,7 +26,12 @@ These endpoints are used by public forms, especially account creation.
 | `POST` | `/private/users` | Create a user |
 | `PUT` | `/private/users/{uid}` | Partially update a user |
 | `DELETE` | `/private/users/{uid}` | Delete a user |
+| `POST` | `/private/export/users` | Export selected users as CSV or vCard |
 | `POST` | `/account/gdpr/delete` | Delete the current account, if enabled |
+
+The export endpoint accepts a JSON array of user IDs. Use `Accept: text/csv` for CSV or `Accept: text/vcard` for vCard. CSV is the default when no format is requested. If neither format is acceptable, the endpoint returns HTTP `406`. The CSV includes `Creation date` and `Last login date` in `yyyy-MM-dd` format. A missing date is exported as an empty cell.
+
+The legacy endpoints `/private/export/users.csv` and `/private/export/users.vcf` are deprecated and remain available to existing clients.
 
 Creation or update example:
 

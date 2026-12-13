@@ -24,6 +24,7 @@ import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.function.BiFunction;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -43,7 +44,7 @@ import lombok.NonNull;
 public class CSVAccountExporter {
 
     static enum OutlookCSVHeaderField {
-        FIRST_NAME("First Name", Account::getCommonName), //
+        FIRST_NAME("First Name", Account::getGivenName), //
         MIDDLE_NAME("Middle Name"), //
         LAST_NAME("Last Name", Account::getSurname), //
         TITLE("Title", Account::getTitle), //
@@ -57,6 +58,8 @@ public class CSVAccountExporter {
         LANG("Language"), //
         INTERNET_FREE_BUSY("Internet Free Busy"), //
         NOTES("Notes", (a, o) -> o == null ? null : o.getDescription()), //
+        CREATION_DATE("Creation date", a -> Objects.toString(a.getCreationDate(), null)), //
+        LAST_LOGIN_DATE("Last login date", a -> Objects.toString(a.getLastLogin(), null)), //
         EMAIL("E-mail Address", Account::getEmail), //
         EMAIL2("E-mail 2 Address"), //
         EMAIL3("E-mail 3 Address"), //

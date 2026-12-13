@@ -13,7 +13,7 @@
 	<version>0.0.1-SNAPSHOT</version>
 	<name>console</name>
 	<description>Console webapp for geOrchestra (NG)</description>
-	<url>https://github.com/pmauduit/georchestra-console</url>
+	<url>https://github.com/georchestra/console</url>
 	<distributionManagement>
 		<repository>
 			<id>geOrchestra-artifactory</id>
@@ -46,10 +46,10 @@
 		</developer>
 	</developers>
 	<scm>
-		<connection>scm:git:https://github.com/pmauduit/georchestra-console.git</connection>
-		<developerConnection>scm:git:git@github.com:pmauduit/georchestra-console.git</developerConnection>
+		<connection>scm:git:https://github.com/georchestra/console.git</connection>
+		<developerConnection>scm:git:git@github.com:georchestra/console.git</developerConnection>
 		<tag>HEAD</tag>
-		<url>https://github.com/pmauduit/georchestra-console</url>
+		<url>https://github.com/georchestra/console</url>
 	</scm>
 	<properties>
 		<java.version>21</java.version>
@@ -280,7 +280,7 @@
 							<artifactId>lombok</artifactId>
 						</exclude>
 					</excludes>
-                    <imageName>georchestra/console-ng:${project.version}</imageName>
+                    <imageName>georchestra/${project.artifactId}:${project.version}</imageName>
 				</configuration>
 			</plugin>
 			<plugin>

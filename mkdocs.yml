@@ -1,7 +1,7 @@
 site_name: geOrchestra Console documentation
 
-repo_url: https://github.com/georchestra/georchestra-console
-repo_name: georchestra-console
+repo_url: https://github.com/georchestra/console
+repo_name: georchestra/console
 
 docs_dir: docs
 edit_uri: edit/main/docs/

@@ -35,6 +35,15 @@ Après installation, vérifiez au minimum :
 8. envoi d'un mail de récupération de mot de passe ;
 9. accès à `/console/internal/users` si les API internes sont exposées au bon périmètre.
 
+Pour une recherche groupée, envoyez un tableau JSON avec l’en-tête `Content-Type: application/json` aux API internes.
+
+| Route | Exemple de corps de requête |
+| --- | --- |
+| `POST /console/internal/users/fetch-by-usernames` | `["testadmin", "testuser"]` |
+| `POST /console/internal/organizations/fetch-by-shortnames` | `["PSC", "C2C"]` |
+
+Les deux routes renvoient un tableau JSON dans l’ordre de la requête et ignorent les entrées inconnues et les doublons. Les listes de membres des organismes renvoyés sont vides.
+
 ## Documentation
 
 Pour vérifier la documentation :

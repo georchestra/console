@@ -32,6 +32,7 @@ import jakarta.servlet.http.HttpServletRequest;
 
 import org.georchestra.console.dao.AdminLogDao;
 import org.georchestra.console.dao.AdvancedDelegationDao;
+import org.georchestra.console.dao.DelegationDao;
 import org.georchestra.console.model.AdminLogEntry;
 import org.georchestra.console.model.AdminLogType;
 import org.junit.After;
@@ -51,14 +52,13 @@ import org.springframework.ui.Model;
 public class ManagerLogsControllerTest {
 
     private AdminLogDao logDao;
-    private AdvancedDelegationDao advancedDelegationDao;
     private ManagerLogsController controller;
 
     @Before
     public void setUp() {
         logDao = mock(AdminLogDao.class);
-        advancedDelegationDao = mock(AdvancedDelegationDao.class);
-        controller = new ManagerLogsController(logDao, advancedDelegationDao);
+        controller = new ManagerLogsController(
+                new AdminLogService(logDao, mock(AdvancedDelegationDao.class), mock(DelegationDao.class)));
 
         List<AdminLogEntry> logs = List.of(
                 new AdminLogEntry("admin1", "user1", AdminLogType.USER_CREATED, new Date()));

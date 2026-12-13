@@ -76,6 +76,8 @@ A delegation associates an administrator user with:
 
 This delegation limits what an organization administrator can see and modify in the manager.
 
+You can select an organization and leave the role list empty. The delegated administrator can then manage accounts in that organization within their permissions, including approving or rejecting pending account requests. To manually assign or remove a role, the administrator must have that role included in their delegation.
+
 ## Logs
 
 The `Logs` tab displays administration actions.
@@ -88,6 +90,10 @@ Available filters can retrieve an action by:
 - period.
 
 Logs make it possible to trace changes performed in the manager. They are important to understand who created, updated, validated or deleted an account, organization or role.
+
+For role assignments and removals, the action label also shows the role name when it is available in the log entry.
+
+Delegated administrators can see logs for users in their delegated organizations. For those users, they can see their own actions and changes made by other administrators to roles included in their delegation. Platform administrators can see all entries.
 
 ## Messages and Mails
 

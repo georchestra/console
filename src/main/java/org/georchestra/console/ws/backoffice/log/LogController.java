@@ -19,55 +19,30 @@
 
 package org.georchestra.console.ws.backoffice.log;
 
-import java.util.ArrayList;
 import java.util.List;
-import java.util.Set;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import jakarta.servlet.http.HttpServletRequest;
 
-import org.georchestra.console.dao.AdminLogDao;
-import org.georchestra.console.dao.AdvancedDelegationDao;
-import org.georchestra.console.dao.DelegationDao;
 import org.georchestra.console.model.AdminLogEntry;
-import org.georchestra.console.model.DelegationEntry;
-import org.georchestra.ds.orgs.OrgsDao;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.data.domain.PageRequest;
-import org.springframework.data.domain.Sort;
-import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.Authentication;
-import org.springframework.security.core.GrantedAuthority;
-import org.springframework.security.core.authority.SimpleGrantedAuthority;
-import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.ResponseBody;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 
 @Controller
 @Tag(name = "Private API", description = "Private JSON endpoints used by backoffice features or legacy clients.")
 public class LogController {
 
-    private static final Logger LOG = LoggerFactory.getLogger(LogController.class);
+    private static final String REQUEST_MAPPING = "/private/admin_logs";
 
-    private static final String BASE_MAPPING = "/private";
-    private static final String REQUEST_MAPPING = BASE_MAPPING + "/admin_logs";
-    private static GrantedAuthority ROLE_SUPERUSER = new SimpleGrantedAuthority("ROLE_SUPERUSER");
+    private final AdminLogService logService;
 
-    @Autowired
-    private AdminLogDao logDao;
-
-    @Autowired
-    private DelegationDao delegationDao;
-    @Autowired
-    private OrgsDao orgsDao;
-    @Autowired
-    private AdvancedDelegationDao advancedDelegationDao;
+    public LogController(AdminLogService logService) {
+        this.logService = logService;
+    }
 
     /**
      * Returns array of logs using json syntax.
@@ -104,23 +79,9 @@ public class LogController {
             responses = @ApiResponse(responseCode = "200", description = "Log entries"))
     @GetMapping(value = REQUEST_MAPPING + "/{target}/{limit}/{page}", produces = "application/json; charset=utf-8")
     @ResponseBody
-    public List<AdminLogEntry> find(@PathVariable String target, @PathVariable int limit, @PathVariable int page) {
-
-        // TODO pass the authentication as method parameter instead ?
-        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
-
-        // Filter logs by orgs users if user is not SUPERUSER
-        if (!auth.getAuthorities().contains(ROLE_SUPERUSER)) {
-            List<String> users = new ArrayList<String>();
-            DelegationEntry delegation = this.delegationDao.findFirstByUid(auth.getName());
-            String[] orgs = delegation.getOrgs();
-            for (String org : orgs)
-                users.addAll(this.orgsDao.findByCommonName(org).getMembers());
-            if (!users.contains(target))
-                throw new AccessDeniedException("User not under delegation");
-        }
-
-        return this.logDao.findByTarget(target, PageRequest.of(page, limit, Sort.by(Sort.Direction.DESC, "date")));
+    public List<AdminLogEntry> find(@PathVariable String target, @PathVariable int limit, @PathVariable int page,
+            Authentication auth) {
+        return logService.findForTarget(auth, target, page, limit);
     }
 
     @Operation(
@@ -131,18 +92,7 @@ public class LogController {
             responses = @ApiResponse(responseCode = "200", description = "Log entries"))
     @GetMapping(value = REQUEST_MAPPING + "/{limit}/{page}", produces = "application/json; charset=utf-8")
     @ResponseBody
-    public List<AdminLogEntry> find(HttpServletRequest request, @PathVariable int limit, @PathVariable int page) {
-        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
-
-        // Filter logs by orgs users if user is not SUPERUSER
-        if (!auth.getAuthorities().contains(ROLE_SUPERUSER)) {
-            Set<String> users = this.advancedDelegationDao.findUsersUnderDelegation(auth.getName());
-            return this.logDao.myFindByTargets(users,
-                    PageRequest.of(page, limit, Sort.by(Sort.Direction.DESC, "date")));
-        } else {
-            return this.logDao.findAll(PageRequest.of(page, limit, Sort.by(Sort.Direction.DESC, "date"))).getContent();
-        }
-
+    public List<AdminLogEntry> find(@PathVariable int limit, @PathVariable int page, Authentication auth) {
+        return logService.find(auth, page, limit);
     }
-
 }

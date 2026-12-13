@@ -27,7 +27,7 @@ import jakarta.servlet.http.HttpServletResponse;
 
 import org.georchestra.console.bs.ExpiredTokenCleanTask;
 import org.georchestra.console.bs.ExpiredTokenManagement;
-import org.georchestra.console.dao.AdminLogDao;
+import org.georchestra.console.ws.backoffice.log.AdminLogService;
 import org.georchestra.console.dao.AdvancedDelegationDao;
 import org.georchestra.console.dao.DelegationDao;
 import org.georchestra.ds.orgs.OrgsDao;
@@ -54,14 +54,14 @@ public class HomeControllerTest {
     private RoleDao roleDao = Mockito.mock(RoleDao.class);
     private DelegationDao delegationDao = Mockito.mock(DelegationDao.class);
     private AdvancedDelegationDao advancedDelegationDao = Mockito.mock(AdvancedDelegationDao.class);
-    private AdminLogDao adminLogDao = Mockito.mock(AdminLogDao.class);
+    private AdminLogService logService = Mockito.mock(AdminLogService.class);
     private UserRule userRule = Mockito.mock(UserRule.class);
 
     @Before
     public void setUp() {
         expiredTokenMgmt.setDelayInDays(1);
         ctrl = new HomeController(expiredTokenMgmt, accountDao, orgDao, roleDao, delegationDao,
-                advancedDelegationDao, adminLogDao, userRule, Mockito.mock(ServletContext.class));
+                advancedDelegationDao, logService, userRule, Mockito.mock(ServletContext.class));
         ctrl.setPublicContextPath("/console");
     }
 

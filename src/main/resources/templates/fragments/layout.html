@@ -27,6 +27,9 @@
   <link rel="stylesheet" th:href="@{/css/console-ui.css}">
 </head>
 <body>
+<span th:fragment="logAction(log)" th:with="roleName=${log.roleName}"
+      th:text="${roleName == null ? log.type : log.type.toString() + ' (' + roleName + ')'}">Action</span>
+
 <th:block th:fragment="appHeader(activeApp)">
   <a class="skip-link" href="#main-content" th:text="#{common.skipToContent}">Skip to content</a>
   <div id="go_head" th:if="${param.noheader == null and header != null}">

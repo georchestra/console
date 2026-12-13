@@ -120,7 +120,7 @@
           <td th:text="${log.formattedDate}">2025-01-01</td>
           <td th:text="${log.admin}">admin</td>
           <td th:text="${log.target}">target</td>
-          <td th:text="${log.type}">ACTION</td>
+          <td><span th:replace="~{fragments/layout :: logAction(${log})}">Action</span></td>
         </tr>
         <tr th:if="${#lists.isEmpty(recentLogs)}">
           <td colspan="4" class="empty" th:text="#{manager.logs.noresults}">No results</td>

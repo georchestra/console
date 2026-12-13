@@ -27,23 +27,14 @@ import java.util.Comparator;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
-import java.util.Set;
 import java.util.stream.Collectors;
 
 import jakarta.servlet.http.HttpServletRequest;
 
-import org.georchestra.console.dao.AdminLogDao;
-import org.georchestra.console.dao.AdvancedDelegationDao;
 import org.georchestra.console.model.AdminLogEntry;
 import org.georchestra.console.model.AdminLogType;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.data.domain.PageRequest;
-import org.springframework.data.domain.Sort;
-import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
-import org.springframework.security.core.GrantedAuthority;
-import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -55,15 +46,10 @@ import org.springframework.web.bind.annotation.RequestParam;
 @RequestMapping("/manager")
 public class ManagerLogsController {
 
-    private static final GrantedAuthority ROLE_SUPERUSER = new SimpleGrantedAuthority("ROLE_SUPERUSER");
+    private final AdminLogService logService;
 
-    private final AdminLogDao logDao;
-    private final AdvancedDelegationDao advancedDelegationDao;
-
-    @Autowired
-    public ManagerLogsController(AdminLogDao logDao, AdvancedDelegationDao advancedDelegationDao) {
-        this.logDao = logDao;
-        this.advancedDelegationDao = advancedDelegationDao;
+    public ManagerLogsController(AdminLogService logService) {
+        this.logService = logService;
     }
 
     @GetMapping("/logs")
@@ -81,7 +67,7 @@ public class ManagerLogsController {
                        @RequestParam(defaultValue = "desc") String dir) {
 
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
-        List<AdminLogEntry> logs = fetchLogsForUser(auth, limit, page);
+        List<AdminLogEntry> logs = logService.find(auth, page, limit);
         AdminLogType typeFilter = parseType(type);
         LocalDate fromFilter = parseDate(from);
         LocalDate toFilter = parseDate(to);
@@ -139,17 +125,6 @@ public class ManagerLogsController {
 
     private String normalizeDirection(String dir) {
         return "asc".equalsIgnoreCase(dir) ? "asc" : "desc";
-    }
-
-    private List<AdminLogEntry> fetchLogsForUser(Authentication auth, int limit, int page) {
-        if (auth == null) {
-            throw new AccessDeniedException("No authentication");
-        }
-        if (auth.getAuthorities().contains(ROLE_SUPERUSER)) {
-            return logDao.findAll(PageRequest.of(page, limit, Sort.by(Sort.Direction.DESC, "date"))).getContent();
-        }
-        Set<String> users = advancedDelegationDao.findUsersUnderDelegation(auth.getName());
-        return logDao.myFindByTargets(users, PageRequest.of(page, limit, Sort.by(Sort.Direction.DESC, "date")));
     }
 
     private List<AdminLogEntry> applyFilters(List<AdminLogEntry> logs, String admin, String target,

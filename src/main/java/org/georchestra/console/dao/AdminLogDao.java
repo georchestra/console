@@ -43,7 +43,7 @@ public interface AdminLogDao extends PagingAndSortingRepository<AdminLogEntry, L
     @Transactional
     List<AdminLogEntry> findByTarget(String target, Pageable range);
 
-    @Query("SELECT l FROM AdminLogEntry l WHERE l.target IN :targets ORDER BY l.date DESC")
+    @Query("SELECT l FROM AdminLogEntry l WHERE l.target IN :targets")
     List<AdminLogEntry> myFindByTargets(@Param("targets") Collection<String> targets, Pageable range);
 
 }
